@@ -46,10 +46,19 @@ SPI_HandleTypeDef hspi1;
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
-uint8_t tx_buffer[4] = {0x9F, 0x00, 0x00, 0x00};
-uint8_t rx_buffer[4] = {0x00, 0x00, 0x00, 0x00};
+
+// version2
+uint8_t cmd = 0x9F;
+uint8_t rx_buffer[3] = {0x00, 0x00, 0x00};
 volatile uint32_t id = 0;
 volatile bool is_JEDEC_ready = false;
+
+
+// version1
+// uint8_t tx_buffer[4] = {0x9F, 0x00, 0x00, 0x00};
+// uint8_t rx_buffer[4] = {0x00, 0x00, 0x00, 0x00};
+// volatile uint32_t id = 0;
+// volatile bool is_JEDEC_ready = false;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -60,7 +69,8 @@ static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
 void W25Qxx_CS_Disable(void);
 void W25Qxx_CS_Enable(void);
-void W25Qxx_ReadID_IT();
+// void W25Qxx_ReadID_IT();
+void W25Qxx_ReadID_IT_Version2();
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -100,7 +110,7 @@ int main(void)
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   BSP_Usart_Init(&huart1);
-  W25Qxx_ReadID_IT();
+  W25Qxx_ReadID_IT_Version2();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -256,21 +266,69 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
-void W25Qxx_ReadID_IT()
+void W25Qxx_ReadID_IT_Version2()
 {
   W25Qxx_CS_Enable();
-  HAL_StatusTypeDef state = HAL_SPI_TransmitReceive_IT(&hspi1, tx_buffer, rx_buffer, 4);
+  HAL_StatusTypeDef state = HAL_SPI_Transmit_IT(&hspi1, &cmd, sizeof(cmd));
   if (state == HAL_OK)
   {
-    printf("SPI Enable TransmitReceive IT Success\n");
+    printf("SPI Enable Transmit IT Success\n");
   }
   else
   {
     W25Qxx_CS_Disable();
-    printf("SPI Enable TransmitReceive IT Error\n");
+    printf("SPI Enable Transmit IT Error\n");
   }
 }
+
+// 只写回调
+void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef* hspi)
+{
+  if (hspi == &hspi1)
+  {
+    HAL_StatusTypeDef state = HAL_SPI_Receive_IT(&hspi1, rx_buffer, sizeof(rx_buffer) / sizeof(rx_buffer[0]));
+    if (state != HAL_OK)
+    {
+      W25Qxx_CS_Disable();
+    }
+  }
+}
+
+// 只读回调
+void HAL_SPI_RxCpltCallback(SPI_HandleTypeDef* hspi)
+{
+  if (hspi == &hspi1)
+  {
+    W25Qxx_CS_Disable();
+    id = (rx_buffer[0] << 16) | (rx_buffer[1] << 8) | (rx_buffer[2] << 0);
+    is_JEDEC_ready = true;
+  }
+}
+
+// versiion1
+// void W25Qxx_ReadID_IT()
+// {
+//   W25Qxx_CS_Enable();
+//   HAL_StatusTypeDef state = HAL_SPI_TransmitReceive_IT(&hspi1, tx_buffer, rx_buffer, 4);
+//   if (state == HAL_OK)
+//   {
+//     printf("SPI Enable TransmitReceive IT Success\n");
+//   }
+//   else
+//   {
+//     W25Qxx_CS_Disable();
+//     printf("SPI Enable TransmitReceive IT Error\n");
+//   }
+// }
+// void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef* hspi)
+// {
+//   if (&hspi1 == hspi)
+//   {
+//     W25Qxx_CS_Disable();
+//     id = (rx_buffer[1] << 16) | (rx_buffer[2] << 8) | (rx_buffer[3] << 0);
+//     is_JEDEC_ready = true;
+//   }
+// }
 
 
 // 片选
@@ -284,15 +342,6 @@ void W25Qxx_CS_Disable(void)
 }
 
 
-void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef* hspi)
-{
-  if (&hspi1 == hspi)
-  {
-    W25Qxx_CS_Disable();
-    id = (rx_buffer[1] << 16) | (rx_buffer[2] << 8) | (rx_buffer[3] << 0);
-    is_JEDEC_ready = true;
-  }
-}
 /* USER CODE END 4 */
 
 /**
