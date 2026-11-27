@@ -27,11 +27,9 @@ startup_*.s
 
 
 # ---------------------------------------------------------------------------
-# 2. CubeMX 生成的 Core 模板：只保留 main.c / main.h
+# 2. CubeMX 生成的 Core 模板：保留 user组
 #    这两个文件里有你的 USER CODE，属于「我写的代码」，必须入库。
 # ---------------------------------------------------------------------------
-**/Core/Src/stm32f1xx_it.c
-**/Core/Src/stm32f1xx_hal_msp.c
 **/Core/Src/system_stm32f1xx.c
 **/Core/Inc/stm32f1xx_it.h
 **/Core/Inc/stm32f1xx_hal_conf.h
