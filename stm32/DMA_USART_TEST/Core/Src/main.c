@@ -100,7 +100,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_Delay(1000);
   HAL_GPIO_WritePin(GPIOF, GPIO_PIN_8, GPIO_PIN_SET);
-  HAL_UART_Receive_DMA(&huart1, tx_buffer, BUFFER_SIZE);
+  HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -109,14 +109,16 @@ int main(void)
   {
     if (is_data_recvied && is_transmit_ready)
     {
+      // 翻转LED灯
+      HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_8);
       // 转换大小写
       TransformCase();
       // 重置大小写
       is_data_recvied = false;
-      // 重新开启接收
-      HAL_UART_Receive_DMA(&huart1, tx_buffer, BUFFER_SIZE);
+      // 重新开启接收，接收现在是循环模式不需要再重新开启
+      // HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
       // 开启发送
-      HAL_UART_Transmit_DMA(&huart1, rx_buffer, BUFFER_SIZE);
+      HAL_UART_Transmit_DMA(&huart1, tx_buffer, BUFFER_SIZE);
       is_transmit_ready = false;
     }
     /* USER CODE END WHILE */
