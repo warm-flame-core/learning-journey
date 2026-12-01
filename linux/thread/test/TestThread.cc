@@ -1,64 +1,144 @@
 #include <cstdio>
+#include <cstring>
 #include <iostream>
 #include <pthread.h>
 #include <string>
 #include <unistd.h>
-
-class Task
-{
-public:
-    Task(int a, int b)
-        : _a(a), _b(b)
-    {
-    }
-    int Exxcute()
-    {
-        return _a + _b;
-    }
-
-private:
-    int _a;
-    int _b;
-};
-
-class Result
-{
-
-public:
-    Result(int result) : _result(result) {};
-    ~Result()
-    {
-    }
-    int GetResult()
-    {
-        return _result;
-    }
-
-private:
-    int _result;
-};
+#include <vector>
 
 void* routine(void* args)
 {
-    Task* t = static_cast<Task*>(args);
-    Result* r = new Result(t->Exxcute());
-    return r;
-}
+    std::string name = static_cast<const char*>(args);
+    sleep(1);
 
+    int cnt = 5;
+    while (cnt--)
+    {
+        sleep(1);
+        std::cout << "副线程" << name << std::endl;
+    }
+    return nullptr;
+}
 int main()
 {
-    Task* t = new Task(10, 20);
-    pthread_t tid;
-    int n = pthread_create(&tid, nullptr, routine, t);
-
-    Result* ret = nullptr;
-    pthread_join(tid, (void**)&ret);
-    int m = ret->GetResult();
-    std::cout << "10+20 = " << m << std::endl;
-    delete ret;
-    delete t;
+    std::vector<pthread_t> tids;
+    for (int i = 0; i < 10; i++)
+    {
+        pthread_t tid;
+        char* id = new char[64];
+        snprintf(id, 64, "thread-%d", i);
+        int n = pthread_create(&tid, nullptr, routine, id);
+        if (n == 0)
+            tids.push_back(tid);
+        else
+            continue;
+    }
+    for (int i = 0; i < 10; i++)
+    {
+        int n = pthread_join(tids[i], nullptr);
+        if (n == 0)
+        {
+            std::cout << "等待成功" << std::endl;
+        }
+    }
     return 0;
 }
+
+// void* routine(void* args)
+// {
+//     int cnt = 5;
+//     // 可以自己要求分家，也可以父进程要求分离，分离之后就不可以join了
+//     pthread_detach(pthread_self());
+//     while (cnt--)
+//     {
+//         sleep(1);
+//     }
+
+//     return nullptr;
+// }
+
+// int main()
+// {
+//     pthread_t tid;
+//     pthread_create(&tid, nullptr, routine, (void*)"thread-1");
+//     pthread_detach(tid);
+//     std::cout << "新线程被取消" << std::endl;
+
+//     int cnt = 5;
+//     while (cnt--)
+//     {
+//         std::cout << "main线程名字: " << std::endl;
+//         sleep(1);
+//     }
+
+//     int n = pthread_join(tid, nullptr);
+//     if (n != 0)
+//     {
+//         std::cout << "pthread_join error: " << strerror(n) << std::endl;
+//     }
+//     else
+//     {
+//         std::cout << "pthread_join success: " << strerror(n) << std::endl;
+//     }
+//     return 0;
+// }
+
+// class Task
+// {
+// public:
+//     Task(int a, int b)
+//         : _a(a), _b(b)
+//     {
+//     }
+//     int Exxcute()
+//     {
+//         return _a + _b;
+//     }
+
+// private:
+//     int _a;
+//     int _b;
+// };
+
+// class Result
+// {
+
+// public:
+//     Result(int result) : _result(result) {};
+//     ~Result()
+//     {
+//     }
+//     int GetResult()
+//     {
+//         return _result;
+//     }
+
+// private:
+//     int _result;
+// };
+
+// void* routine(void* args)
+// {
+//     Task* t = static_cast<Task*>(args);
+//     Result* r = new Result(t->Exxcute());
+//     // return r;
+//     pthread_exit(r);
+// }
+
+// int main()
+// {
+//     Task* t = new Task(10, 20);
+//     pthread_t tid;
+//     int n = pthread_create(&tid, nullptr, routine, t);
+
+//     Result* ret = nullptr;
+//     pthread_join(tid, (void**)&ret);
+//     int m = ret->GetResult();
+//     std::cout << "10+20 = " << m << std::endl;
+//     delete ret;
+//     delete t;
+//     return 0;
+// }
 
 // int flag = 100;
 // void showtid(pthread_t& tid)
