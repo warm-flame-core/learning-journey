@@ -3,20 +3,28 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-int ticket = 100;
+
+int ticket = 10000;
+// 初始化全局的锁
+pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+
 void* route(void* arg)
 {
     char* id = (char*)arg;
     while (1)
     {
+        pthread_mutex_lock(&lock);
         if (ticket > 0)
         {
+            // 使用usleep使其更容易陷入内核，在Linux里面陷入内核更有概率切换线程
             usleep(1000);
             printf("%s sells ticket:%d\n", id, ticket);
             ticket--;
+            pthread_mutex_unlock(&lock);
         }
         else
         {
+            pthread_mutex_unlock(&lock);
             break;
         }
     }
