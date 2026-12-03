@@ -27,4 +27,22 @@ namespace MutexModule
     private:
         pthread_mutex_t _lock;
     };
+
+    // 使用MutexGuard实现自动解锁
+    class MutexGuard
+    {
+    public:
+        MutexGuard(Mutex& lock)
+            : _mutex(lock)
+        {
+            _mutex.Lock();
+        }
+        ~MutexGuard()
+        {
+            _mutex.Unlock();
+        }
+
+    private:
+        Mutex& _mutex;
+    };
 } // namespace MutexModule

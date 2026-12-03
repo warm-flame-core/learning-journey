@@ -7,7 +7,7 @@
 #include <unistd.h>
 using namespace MutexModule;
 
-int ticket = 10000;
+int ticket = 100;
 // 初始化全局的锁
 pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -33,23 +33,29 @@ void* route(void* arg)
     {
         // pthread_mutex_lock(&lock);
         // pthread_mutex_lock(td->_lock);
-        td->_lock->Lock();
-        if (ticket > 0)
+        // td->_lock->Lock();
+
         {
-            // 使用usleep使其更容易陷入内核，在Linux里面陷入内核更有概率切换线程
-            usleep(1000);
-            printf("%s sells ticket:%d\n", td->_name.c_str(), ticket);
-            ticket--;
-            // pthread_mutex_unlock(&lock);
-            // pthread_mutex_unlock(td->_lock);
-            td->_lock->Unlock();
-        }
-        else
-        {
-            // pthread_mutex_unlock(&lock);
-            // pthread_mutex_unlock(td->_lock);
-            td->_lock->Unlock();
-            break;
+            // 临时变量，外部引用，临时变量出作用域自动销毁，销毁调用解锁
+            // RAII 风格
+            MutexGuard Mutex(*td->_lock);
+            if (ticket > 0)
+            {
+                // 使用usleep使其更容易陷入内核，在Linux里面陷入内核更有概率切换线程
+                usleep(1000);
+                printf("%s sells ticket:%d\n", td->_name.c_str(), ticket);
+                ticket--;
+                // pthread_mutex_unlock(&lock);
+                // pthread_mutex_unlock(td->_lock);
+                // td->_lock->Unlock();
+            }
+            else
+            {
+                // pthread_mutex_unlock(&lock);
+                // pthread_mutex_unlock(td->_lock);
+                // td->_lock->Unlock();
+                break;
+            }
         }
     }
     return nullptr;
