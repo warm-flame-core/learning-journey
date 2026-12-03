@@ -155,6 +155,15 @@ int main(void)
     break;
     case USART_STATE_ERROR:
     {
+      if (huart1.Instance->SR & UART_FLAG_ORE)
+      {
+        int cnt = 10;
+        while (cnt--)
+        {
+          HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_9);
+          HAL_Delay(100);
+        }
+      }
       HAL_UART_DMAStop(&huart1);         // 手动暂停DMA方式工作
       __HAL_UART_CLEAR_OREFLAG(&huart1); // hal库内部函数，手动清理uart的错误标志位，这些标志位只需要读取一次即可硬件上自动清除
       HAL_Delay(300);                    // 等待重启
@@ -274,7 +283,7 @@ static void MX_DMA_Init(void)
   HAL_NVIC_SetPriority(DMA1_Channel4_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(DMA1_Channel4_IRQn);
   /* DMA1_Channel5_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 10, 0);
   HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
 }
 
@@ -295,10 +304,10 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOF, GPIO_PIN_8, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOF, GPIO_PIN_8 | GPIO_PIN_9, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin : PF8 */
-  GPIO_InitStruct.Pin = GPIO_PIN_8;
+  /*Configure GPIO pins : PF8 PF9 */
+  GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
