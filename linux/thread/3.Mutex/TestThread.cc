@@ -2,29 +2,48 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <unistd.h>
 
 int ticket = 10000;
 // 初始化全局的锁
 pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
+class ThreadDate
+{
+public:
+    ThreadDate(const std::string& n, pthread_mutex_t& lock)
+        : _name(n),
+          _lock(&lock)
+    {
+    }
+    ~ThreadDate()
+    {
+    }
+    std::string _name;
+    pthread_mutex_t* _lock;
+};
+
 void* route(void* arg)
 {
-    char* id = (char*)arg;
+    ThreadDate* td = static_cast<ThreadDate*>(arg);
     while (1)
     {
-        pthread_mutex_lock(&lock);
+        // pthread_mutex_lock(&lock);
+        pthread_mutex_lock(td->_lock);
         if (ticket > 0)
         {
             // 使用usleep使其更容易陷入内核，在Linux里面陷入内核更有概率切换线程
             usleep(1000);
-            printf("%s sells ticket:%d\n", id, ticket);
+            printf("%s sells ticket:%d\n", td->_name.c_str(), ticket);
             ticket--;
-            pthread_mutex_unlock(&lock);
+            // pthread_mutex_unlock(&lock);
+            pthread_mutex_unlock(td->_lock);
         }
         else
         {
-            pthread_mutex_unlock(&lock);
+            // pthread_mutex_unlock(&lock);
+            pthread_mutex_unlock(td->_lock);
             break;
         }
     }
@@ -32,13 +51,20 @@ void* route(void* arg)
 }
 int main(void)
 {
+    pthread_mutex_t lock;
+    pthread_mutex_init(&lock, nullptr);
     pthread_t t1, t2, t3, t4;
-    pthread_create(&t1, NULL, route, (void*)"thread 1");
-    pthread_create(&t2, NULL, route, (void*)"thread 2");
-    pthread_create(&t3, NULL, route, (void*)"thread 3");
-    pthread_create(&t4, NULL, route, (void*)"thread 4");
+    ThreadDate* td1 = new ThreadDate("thread-1", lock);
+    pthread_create(&t1, NULL, route, td1);
+    ThreadDate* td2 = new ThreadDate("thread-2", lock);
+    pthread_create(&t2, NULL, route, td2);
+    ThreadDate* td3 = new ThreadDate("thread-3", lock);
+    pthread_create(&t3, NULL, route, td3);
+    ThreadDate* td4 = new ThreadDate("thread-4", lock);
+    pthread_create(&t4, NULL, route, td4);
     pthread_join(t1, NULL);
     pthread_join(t2, NULL);
     pthread_join(t3, NULL);
     pthread_join(t4, NULL);
+    pthread_mutex_destroy(&lock);
 }
