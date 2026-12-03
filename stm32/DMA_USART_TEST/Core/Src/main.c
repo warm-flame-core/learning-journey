@@ -24,20 +24,28 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+typedef enum
+{
+  USART_STATE_IDLE,       // 空闲状态
+  USART_STATE_RXING,      // 收
+  USART_STATE_DATA_READY, // 数据准备好
+  USART_STATE_TXING,      // 发
+  USART_STATE_ERROR       // 出错
+} usart_state_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define BUFFER_SIZE 8
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
+#define BUFFER_SIZE 8
 
 /* USER CODE END PM */
 
@@ -47,10 +55,16 @@ DMA_HandleTypeDef hdma_usart1_rx;
 DMA_HandleTypeDef hdma_usart1_tx;
 
 /* USER CODE BEGIN PV */
-uint8_t rx_buffer[8];
-volatile bool is_data_recvied = false;
-uint8_t tx_buffer[8];
-volatile bool is_transmit_ready = true;
+volatile usart_state_t g_state = USART_STATE_IDLE;
+uint8_t rx_buffer[BUFFER_SIZE];
+uint8_t tx_buffer[BUFFER_SIZE];
+
+
+// version1
+// uint8_t rx_buffer[8];
+// volatile bool is_data_recvied = false;
+// uint8_t tx_buffer[8];
+// volatile bool is_transmit_ready = true;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -98,29 +112,79 @@ int main(void)
   MX_DMA_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_Delay(1000);
-  HAL_GPIO_WritePin(GPIOF, GPIO_PIN_8, GPIO_PIN_SET);
-  HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
+  const char* c = "is test";
+  HAL_UART_Transmit_DMA(&huart1, (const uint8_t*)c, strlen(c));
+
+  // version1
+  // HAL_Delay(1000);
+  // HAL_GPIO_WritePin(GPIOF, GPIO_PIN_8, GPIO_PIN_SET);
+  // HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    if (is_data_recvied && is_transmit_ready)
+    switch (g_state)
     {
-      // 翻转LED灯
-      HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_8);
-      // 转换大小写
-      TransformCase();
-      // 重置大小写
-      is_data_recvied = false;
-      // 重新开启接收，接收现在是循环模式不需要再重新开启
-      // HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
-      // 开启发送
-      HAL_UART_Transmit_DMA(&huart1, tx_buffer, BUFFER_SIZE);
-      is_transmit_ready = false;
+    case USART_STATE_IDLE:
+    {
+      if (HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE) == HAL_OK)
+      {
+        g_state = USART_STATE_RXING;
+      }
+      else
+      {
+        g_state = USART_STATE_ERROR;
+      }
     }
+    break;
+    case USART_STATE_DATA_READY:
+    {
+      TransformCase();
+      HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_8);
+      if (HAL_UART_Transmit_DMA(&huart1, tx_buffer, BUFFER_SIZE) == HAL_OK)
+      {
+        g_state = USART_STATE_TXING;
+      }
+      else
+      {
+        g_state = USART_STATE_ERROR;
+      }
+    }
+    break;
+    case USART_STATE_ERROR:
+    {
+      HAL_UART_DMAStop(&huart1);         // 手动暂停DMA方式工作
+      __HAL_UART_CLEAR_OREFLAG(&huart1); // hal库内部函数，手动清理uart的错误标志位，这些标志位只需要读取一次即可硬件上自动清除
+      HAL_Delay(300);                    // 等待重启
+      g_state = USART_STATE_IDLE;
+    }
+    break;
+    case USART_STATE_RXING:
+      break;
+    case USART_STATE_TXING:
+      break;
+    default:
+      break;
+    }
+
+
+    // version1
+    // if (is_data_recvied && is_transmit_ready)
+    // {
+    //   // 翻转LED灯
+    //   HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_8);
+    //   // 转换大小写
+    //   TransformCase();
+    //   // 重置大小写
+    //   is_data_recvied = false;
+    //   // 重新开启接收，接收现在是循环模式不需要再重新开启
+    //   // HAL_UART_Receive_DMA(&huart1, rx_buffer, BUFFER_SIZE);
+    //   // 开启发送
+    //   HAL_UART_Transmit_DMA(&huart1, tx_buffer, BUFFER_SIZE);
+    //   is_transmit_ready = false;
+    // }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -271,16 +335,39 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
 {
   if (huart->Instance == USART1)
   {
-    is_data_recvied = true;
+    g_state = USART_STATE_DATA_READY;
   }
 }
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart)
 {
   if (huart->Instance == USART1)
   {
-    is_transmit_ready = true;
+    g_state = USART_STATE_IDLE;
   }
 }
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart)
+{
+  if (huart->Instance == USART1)
+  {
+    g_state = USART_STATE_ERROR;
+  }
+}
+
+// version1
+// void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
+// {
+//   if (huart->Instance == USART1)
+//   {
+//     is_data_recvied = true;
+//   }
+// }
+// void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart)
+// {
+//   if (huart->Instance == USART1)
+//   {
+//     is_transmit_ready = true;
+//   }
+// }
 /* USER CODE END 4 */
 
 /**
