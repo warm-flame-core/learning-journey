@@ -7,15 +7,26 @@
 #
 # 说明：本文件不控制「哪些文件进仓库」，那是 .gitignore 的职责。
 #       .gitattributes 只管「进了仓库之后怎么存、怎么检出」。
+#
+# 分层策略：
+#   根目录本文件 = 保底层，覆盖所有学习分类目录（C / C++ / data structure /
+#                  linux / practice / python / QT / stm32）的通用类型。
+#   子目录通常不需要再写 .gitattributes，除非同一后缀在该目录有特殊语义。
+#
+# 语法提醒：
+#   属性名与值之间用空格分隔，多个属性也可用逗号分隔。
+#   注释必须独占一行，写在规则后面的 # 会被当成属性名的一部分。
 # ============================================================================
 
+# 默认策略：Git 自动检测文本/二进制，文本文件索引存 LF
 * text=auto
 
 
 # ---------------------------------------------------------------------------
 # 1. 源码 / 配置：索引统一 LF
 # ---------------------------------------------------------------------------
-# C / C++
+
+# --- C / C++（C/、C++/、data structure/、stm32/ 共用）---
 *.c        text
 *.h        text
 *.cpp      text
@@ -28,16 +39,22 @@
 *.s        text
 *.S        text
 *.ld       text
-# 脚本
+*.i        text
+
+# --- 脚本 ---
 *.sh       text eol=lf
 *.bash     text eol=lf
 *.zsh      text eol=lf
 *.fish     text eol=lf
 *.py       text
+*.pyi      text
 *.rb       text
 *.pl       text
 *.lua      text
-# 前端
+*.awk      text
+*.tcl      text
+
+# --- 前端 ---
 *.js       text
 *.mjs      text
 *.cjs      text
@@ -50,109 +67,185 @@
 *.scss     text
 *.less     text
 *.html     text
+*.htm      text
+*.xml      text
 *.svg      text
-# 其他语言
+
+# --- 其他语言 ---
 *.rs       text
 *.go       text
 *.java     text
 *.kt       text
+*.kts      text
 *.swift    text
 *.cs       text
 *.php      text
 *.dart     text
-# 构建 / 配置 / 数据描述
-*.cmake    text
+*.hs       text
+*.ml       text
+*.f90      text
+*.f        text
+
+# --- 构建 / 配置 / 数据描述 ---
+*.cmake         text
 CMakeLists.txt  text
 Makefile        text
+makefile        text
 Makefile.*      text
-*.mk       text
-*.gradle   text
-*.props    text
-*.targets  text
+*.mk            text
+*.gradle        text
+*.props         text
+*.targets       text
+*.ninja         text
 Dockerfile      text
 *.dockerfile    text
-*.yml      text
-*.yaml     text
-*.toml     text
-*.ini      text
-*.cfg      text
-*.conf     text
-*.json     text
-*.jsonc    text
-*.xml      text
-*.sql      text
-*.proto    text
-*.md       text
-*.txt      text
-*.rst      text
-*.tex      text
+Containerfile   text
+*.yml           text
+*.yaml          text
+*.toml          text
+*.ini           text
+*.cfg           text
+*.conf          text
+*.config        text
+*.properties    text
+*.json          text
+*.jsonc         text
+*.sql           text
+*.proto         text
+*.thrift        text
+
+# --- 文档 ---
+*.md        text
+*.mdown     text
+*.markdown  text
+*.txt       text
+*.rst       text
+*.tex       text
+*.adoc      text
+*.org       text
+LICENSE     text
+COPYING     text
+CHANGELOG   text
+AUTHORS     text
+NOTICE      text
+
+# --- Git / 编辑器自身配置 ---
 .gitignore      text
 .gitattributes  text
+.gitmodules     text
+.gitconfig      text
 .clang-format   text
 .clang-tidy     text
 .editorconfig   text
+.shellcheckrc   text
+.pylintrc       text
+.flake8         text
+.eslintrc       text
+.prettierrc     text
 
 
 # ---------------------------------------------------------------------------
-# 2. Windows 工具生成的工程 / 配置：工作区固定 CRLF
+# 2. Windows 工具生成 / 改写的工程文件：工作区固定 CRLF
 #    这些文件由 Windows 下的 IDE 或 CubeMX 生成、改写，
 #    固定 CRLF 可避免工具认为「文件被外部修改」而反复重写。
 # ---------------------------------------------------------------------------
+
+# --- STM32CubeMX / Keil ---
+# .ioc 由 CubeMX 在 Windows 侧生成并回写，固定 CRLF 防止反复重写
 *.ioc              text eol=crlf
+*.mxproject        text eol=crlf
+*.uvprojx          text eol=crlf
+*.uvoptx           text eol=crlf
+*.uvguix.*         text eol=crlf
+*.uvproj           text eol=crlf
+*.uvopt            text eol=crlf
+
+# --- Visual Studio ---
 *.sln              text eol=crlf
 *.slnx             text eol=crlf
 *.vcxproj          text eol=crlf
 *.vcxproj.filters  text eol=crlf
+*.vcxproj.user     text eol=crlf
 *.filters          text eol=crlf
 *.vcproj           text eol=crlf
-*.uvprojx          text eol=crlf
-*.uvoptx           text eol=crlf
-*.uvguix.*         text eol=crlf
 *.rc               text eol=crlf
 *.res              text eol=crlf
+
+# --- Windows 脚本 ---
 *.bat              text eol=crlf
 *.cmd              text eol=crlf
 *.ps1              text eol=crlf
+*.psm1             text eol=crlf
+*.reg              text eol=crlf
+*.inf              text eol=crlf
 
 
 # ---------------------------------------------------------------------------
 # 3. 二进制：不做换行转换，也不生成文本 diff
 # ---------------------------------------------------------------------------
+
+# --- 图片 ---
 *.png    binary
 *.jpg    binary
 *.jpeg   binary
 *.gif    binary
 *.bmp    binary
 *.ico    binary
+*.cur    binary
 *.webp   binary
 *.tif    binary
 *.tiff   binary
 *.psd    binary
+*.xcf    binary
+*.raw    binary
+
+# --- 文档 / 字体 ---
 *.pdf    binary
+*.doc    binary
+*.docx   binary
+*.xls    binary
+*.xlsx   binary
+*.ppt    binary
+*.pptx   binary
+*.odt    binary
+*.ttf    binary
+*.otf    binary
+*.woff   binary
+*.woff2  binary
+*.eot    binary
+
+# --- 压缩包 ---
 *.zip    binary
 *.7z     binary
 *.rar    binary
 *.gz     binary
 *.bz2    binary
 *.xz     binary
+*.zst    binary
 *.tar    binary
-*.ttf    binary
-*.otf    binary
-*.woff   binary
-*.woff2  binary
-*.eot    binary
+*.tgz    binary
+*.iso    binary
+*.dmg    binary
+
+# --- 字体以外的媒体 ---
 *.mp3    binary
 *.wav    binary
 *.flac   binary
+*.ogg    binary
+*.m4a    binary
 *.mp4    binary
 *.avi    binary
 *.mkv    binary
 *.mov    binary
+*.webm   binary
+
+# --- 编译产物 / 库 ---
 *.o      binary
 *.obj    binary
 *.a      binary
 *.lib    binary
 *.so     binary
+*.so.*   binary
 *.dylib  binary
 *.dll    binary
 *.exe    binary
@@ -160,17 +253,54 @@ Dockerfile      text
 *.ilk    binary
 *.idb    binary
 *.exp    binary
-*.class  binary
-*.jar    binary
-*.war    binary
+*.gch    binary
+*.pch    binary
 *.pyc    binary
 *.pyo    binary
+
+# --- 固件 / 烧录镜像（stm32/ 相关）---
 *.bin    binary
 *.hex    binary
 *.axf    binary
 *.elf    binary
+*.srec   binary
+*.mot    binary
+*.uf2    binary
+
+# --- 其他语言产物 ---
+*.class  binary
+*.jar    binary
+*.war    binary
+*.ear    binary
+*.npy    binary
+*.npz    binary
+*.pkl    binary
+*.pickle binary
+*.h5     binary
+*.hdf5   binary
+*.pt     binary
+*.onnx   binary
+
+# --- 数据库 / 缓存 ---
 *.db     binary
 *.sqlite binary
+*.sqlite3 binary
 *.ipch   binary
 *.sdf    binary
 *.ncb    binary
+*.opendb binary
+*.pch2   binary
+
+
+# ---------------------------------------------------------------------------
+# 4. 特殊处理（本仓库特有）
+# ---------------------------------------------------------------------------
+
+# Linux 内核模块构建产物里带 .o 后缀但实际是链接脚本，
+# 若 linux/ 目录下遇到此类文件，按文本处理更利于 diff。
+# 默认仍按上面的 binary 规则，需要时在此处补精确路径规则，例如：
+# linux/**/modules.order text
+
+# 无后缀的可执行文件在 Linux 下常见，Git 会自动嗅探，
+# 不需要显式声明；若某个无后缀文件被误判为文本，在此处点名：
+# linux/bin/xxx binary
