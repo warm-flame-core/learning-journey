@@ -1,61 +1,293 @@
 # ============================================================================
-# stm32 分类层
+# learning-journey/stm32/.gitignore
 # ----------------------------------------------------------------------------
-# 根 .gitignore 已经拦掉通用生成物（.o/.axf/.uvprojx/.vscode 缓存等）。
-# 这里只写 stm32 特有的「目录结构」特例。
+# STM32 学习分支 —— 项目分类层忽略规则
+# ============================================================================
 #
-# 重建方式：用 CubeMX 打开 .ioc → Generate Code
-#   · 会重新生成 Drivers/、MDK-ARM/（Keil 工程）、Core/ 里的模板文件
-#   · 会保留 Core/Src/main.c、Core/Inc/main.h 里的 USER CODE 区块
-#   · 不会生成你自己建的 App/、MyApp/、BSP_Drivers/ 等目录 —— 那些必须入库
+# 【仓库层级关系】
+#
+#   learning-journey/              ← Git 仓库根（根 .gitignore 在此）
+#   ├── .gitignore                 ← 通用层：*.o / *.axf / .vscode 等跨语言后缀
+#   └── stm32/                     ← 本文件所在目录（作用域起点）
+#       ├── .gitignore             ← 本文件：STM32 特有的目录结构特例
+#       ├── .clang-format          ← 代码格式化配置（入库）
+#       ├── BSP_Drivers/           ← 共享底层驱动，全量入库
+#       ├── BASIC_TIM_TEST/        ← 以下为各项目文件夹，内部结构同构
+#       ├── DMA_I2C_TEST/
+#       ├── INT_SPI_TEST/
+#       ├── SPI_Flash_Test/
+#       └── ...
+#
+# 【作用域说明】（重要）
+#   Git 的 .gitignore 只影响「本文件所在目录及其子目录」，因此：
+#     · 本文件管：stm32/ 及其下所有内容
+#     · 本文件不管：learning-journey/ 根目录、以及未来的 esp32/ linux/ 等兄弟目录
+#   与根 .gitignore 的分工：
+#     · 根层：跨语言通用生成物（*.o / *.axf / .uvprojx / .vscode / 系统垃圾文件）
+#     · 本层：STM32 特有的目录结构特例 + Core/ 白名单解封
+#   优先级：同一路径被多层规则命中时，深层（本层）规则覆盖浅层（根层）。
+#
+# 【设计策略】黑名单 + 白名单混合
+#   ┌────────────────────┬──────────────────────────────────────────┐
+#   │ CubeMX 生成目录     │ 名字固定 → 黑名单整目录封杀              │
+#   │ (Drivers/MDK-ARM)  │ Git 不进入扫描，性能最优                  │
+#   ├────────────────────┼──────────────────────────────────────────┤
+#   │ Core/ 模板文件      │ 名字固定 → 白名单精确放行 6 个             │
+#   │ (含 USER CODE)     │ 需先忽略目录内容，再逐层解封               │
+#   ├────────────────────┼──────────────────────────────────────────┤
+#   │ 你的自建目录        │ 名字不确定 → 不写任何规则，走默认放行通道   │
+#   │ (App/MyApp/任意名) │ 自动入库，无需维护                        │
+#   └────────────────────┴──────────────────────────────────────────┘
+#
+# 【重建方式】用 CubeMX 打开 .ioc → Project → Generate Code
+#   · 会重新生成：Drivers/、MDK-ARM/、Core/ 里的模板文件
+#   · 会保留：Core/ 下 6 个白名单文件里的 /* USER CODE BEGIN */ 区块
+#   · 完全不碰：你自己建的 App/、MyApp/、BSP_Drivers/ 等任意目录
+#   所以：只要 .ioc + 6 个白名单文件 + 自建目录在库里，工程就能 100% 复原。
+#
 # ============================================================================
 
 
-# ---------------------------------------------------------------------------
-# 1. CubeMX / 工具链整块生成的目录（.ioc 可完整重建，占体积 68MB/项目）
-#    这些是「整目录忽略」，因此无法用 ! 解封 —— 也不打算解封。
-# ---------------------------------------------------------------------------
-Drivers/
-Middlewares/
-MDK-ARM/
-EWARM/
-STM32CubeIDE/
-SW4STM32/
-RTE/
-DebugConfig/
+
+# ############################################################################
+# 第 1 段：编译中间产物（本层重申 + 补齐 Keil/ARMCC 特有后缀）
+# ############################################################################
+# 说明：
+#   根 .gitignore 已覆盖大部分通用后缀，这里做两件事：
+#     1. 补齐 Keil ARMCC 特有的中间产物（根层可能没列全）
+#     2. 重复声明无害，且保证 stm32/ 目录被单独拷贝/复用时规则依然完整
+#   注意：这些是「后缀匹配」，会作用于 stm32/ 下所有层级，
+#         但不会影响 learning-journey/ 根目录的其他语言项目。
+
+# --- 1.1 ARMCC / GCC 编译中间产物 ---
+*.o                   # 目标文件
+*.obj                 # 目标文件（MSVC/Keil 风格）
+*.d                   # 头文件依赖描述（Keil 与 Makefile -MMD 都会生成）
+                      # 若未来此目录要写 D 语言代码，在对应子目录写 !*.d 解封
+*.dep                 # 依赖文件
+*.lnp                 # 链接器输入脚本
+*.sct                 # 分散加载文件（Scatter File）
+*.map                 # 链接映射文件（体积大，含符号表）
+*.lst                 # 汇编列表文件
+*.srec                # S-Record 烧录文件
+*.crf                 # 交叉引用信息（Cross Reference）
+*.axf                 # ARM 可执行文件（ELF 变体，Keil 主产物）
+*.elf                 # ELF 可执行文件（GCC 主产物）
+*.hex                 # Intel HEX 烧录文件
+*.bin                 # 二进制镜像
+*.htm                 # Keil 编译日志（BuildLog.htm）
+*.build_log.htm       # 编译日志
+*.bak                 # 备份文件
+*.log                 # 各类日志
+*.tmp                 # 临时文件
+*.orig                # 合并冲突残留（原始版本）
+*.rej                 # 合并冲突残留（拒绝的补丁）
+*.i                   # 预处理输出
+*.suo                 # VS 解决方案用户选项
+*.ilk                 # 增量链接文件
+*.pdb                 # 程序数据库（调试符号）
+*.idb                 # 增量数据库
+
+
+# --- 1.2 IDE / 编辑器 / 操作系统缓存 ---
+.vscode/              # VS Code 工作区缓存
+.idea/                # CLion / IDEA 配置
+*.uvgui.*             # Keil 界面布局（窗口位置、断点等，因人而异）
+*.uvguix.*            # Keil 界面布局（新版）
+*.uvopt*              # Keil 选项文件（含调试器序列号，因人而异）
+*.launch              # Eclipse/STM32CubeIDE 启动配置
+*.scvd                # 系统查看器数据文件
+*.wsdt                # 工作区数据
+*.code-workspace      # VS Code 多根工作区
+*.swp                 # Vim 交换文件
+*.swo
+*~                    # 各类编辑器备份
+.DS_Store             # macOS 目录元数据
+Thumbs.db             # Windows 缩略图缓存
+desktop.ini           # Windows 文件夹配置
+ehthumbs.db
+*.lnk                 # Windows 快捷方式
+
+
+
+# ############################################################################
+# 第 2 段：CubeMX 整目录生成物（纯黑名单，不做任何解封）
+# ############################################################################
+# 说明：
+#   这些目录 100% 可由 .ioc 一键重建，且体积巨大（单项目约 68MB，
+#   十几个项目累计可达 1GB），必须整目录封杀。
+#
+#   写法要点：这里写 "目录名/" 而非 "目录名/*"，
+#   因为不需要解封内部任何文件。Git 遇到目录级忽略会直接跳过整棵子树，
+#   不进入扫描，性能远优于逐文件匹配。
+#
+#   匹配范围：stm32/ 下任意层级中同名目录（** 语义），
+#   因此 BASIC_TIM_TEST/Drivers/ 和 SPI_Flash_Test/Drivers/ 都会被命中。
+
+Drivers/                  # HAL 库源码 + CMSIS 核心（体积最大，占 90%）
+Middlewares/              # FreeRTOS / LwIP / FATFS / USB 等中间件
+MDK-ARM/                  # Keil 工程文件 + 编译输出目录（含 .uvprojx）
+EWARM/                    # IAR Embedded Workbench 工程
+STM32CubeIDE/             # ST 官方 IDE 工程（含 .project / .cproject）
+SW4STM32/                 # 旧版 System Workbench (AC6) 工程
+TrueSTUDIO/               # TrueSTUDIO 工程
+RTE/                      # Keil Run-Time Environment 配置
+DebugConfig/              # 调试器配置（ST-Link 序列号等，因人而异）
+Build/                    # 通用构建输出目录
+Output/
+Debug/
+Release/
+obj/
+bin/
+
+# 启动文件（由 .ioc 中的芯片型号决定，可完整重建）
 startup_*.s
+startup_*.S
 
 
-# ---------------------------------------------------------------------------
-# 2. CubeMX 生成的 Core 模板：保留 user组
-#    这两个文件里有你的 USER CODE，属于「我写的代码」，必须入库。
-# ---------------------------------------------------------------------------
-**/Core/Src/system_stm32f1xx.c
-**/Core/Inc/stm32f1xx_it.h
-**/Core/Inc/stm32f1xx_hal_conf.h
+
+# ############################################################################
+# 第 3 段：Core/ 白名单 —— 只放行含 USER CODE 区块的 6 个文件
+# ############################################################################
+# 【为什么需要白名单】
+#   Core/ 目录是「混合体」：既有 CubeMX 每次生成都会覆盖的模板文件，
+#   也有你写了业务逻辑、必须入库的文件。判定标准只有一条：
+#       文件里有没有 /* USER CODE BEGIN xxx */ ... /* USER CODE END xxx */
+#   有 → CubeMX 重新生成时会保留该区块 → 必须入库
+#   无 → 纯生成物 → 忽略
+#
+# 【关键机制：为什么不能直接写 Core/】
+#   Git 硬规则：如果父目录被忽略，Git 不会进入该目录，
+#              内部的 ! 解封规则会全部失效（这是最常见的踩坑点）。
+#   因此正确顺序是三步：
+#       ① 忽略目录内容   **/Core/*
+#       ② 解封目录本身   !**/Core/  !**/Core/Inc/  !**/Core/Src/
+#       ③ 放行目标文件   !**/Core/Src/main.c  ...
+#   少写第 ② 步，第 ③ 步就是空转。
+#
+# 【作用域安全性】
+#   "**/Core/*" 只匹配 stm32/ 子树内名为 Core 的目录，
+#   不会向上影响 learning-journey/ 根目录，也不会影响兄弟目录。
+
+# --- 3.1 第一步：忽略 Core 下所有内容（含子目录）---
+**/Core/*
+
+# --- 3.2 第二步：解封目录本身，让 Git 能进入扫描 ---
+!**/Core/
+!**/Core/Inc/
+!**/Core/Src/
+
+# --- 3.3 第三步：Core/Inc 白名单（3 个文件）---
+
+# main.h
+#   内容：外设句柄 extern 声明、用户宏定义、引脚别名、枚举/结构体
+#   USER CODE 区：BEGIN_Main_Includes / BEGIN_Private_Defines /
+#                 BEGIN_Private_Macros / BEGIN_Private_Variables /
+#                 BEGIN_Private_FunctionPrototypes
+!**/Core/Inc/main.h
+
+# stm32f1xx_hal_conf.h
+#   内容：HAL 库模块裁剪开关（HAL_x_MODULE_ENABLED 宏）
+#   作用：决定编译哪些外设驱动，直接影响固件体积
+#   USER CODE 区：BEGIN_HSE / BEGIN_LSE / BEGIN_TICK_PRIORITY /
+#                 BEGIN_Module_Selection（你在这里启用/禁用外设模块）
+!**/Core/Inc/stm32f1xx_hal_conf.h
+
+# stm32f1xx_it.h
+#   内容：中断服务函数原型声明
+#   USER CODE 区：BEGIN_Provides / BEGIN_Private_Defines /
+#                 BEGIN_Private_Macros / BEGIN_Private_Variables /
+#                 BEGIN_Private_FunctionPrototypes
+!**/Core/Inc/stm32f1xx_it.h
+
+# --- 3.4 第三步：Core/Src 白名单（3 个文件）---
+
+# main.c
+#   内容：main() 主函数，含初始化序列 + while(1) 主循环
+#   USER CODE 区：BEGIN_Includes / BEGIN_Private_Defines /
+#                 BEGIN_Private_Variables / BEGIN_Private_Functions /
+#                 BEGIN-2（初始化后、循环前）/ BEGIN-3（主循环体内）/
+#                 BEGIN-4（Error_Handler）
+#   说明：这是你业务代码的主战场，绝对必须入库
+!**/Core/Src/main.c
+
+# stm32f1xx_it.c
+#   内容：中断服务函数实现（ISR 具体业务逻辑）
+#   USER CODE 区：BEGIN_Includes / BEGIN_Private_Variables /
+#                 BEGIN_Private_FunctionPrototypes /
+#                 BEGIN_Error_Handler / 各 IRQHandler 内部区块
+#   说明：串口接收中断、定时器回调等实时逻辑都写在这里
+!**/Core/Src/stm32f1xx_it.c
+
+# stm32f1xx_hal_msp.c
+#   内容：HAL_xxx_MspInit() / HAL_xxx_MspDeInit() 回调实现
+#   作用：GPIO 复用配置、外设时钟使能、DMA 通道绑定、NVIC 优先级分组
+#   USER CODE 区：BEGIN_Includes / BEGIN_Private_Variables /
+#                 BEGIN_Private_Functions
+#   说明：CubeMX 会在此生成外设初始化骨架，你常在此补充自定义底层配置
+!**/Core/Src/stm32f1xx_hal_msp.c
+
+# --- 3.5 明确不放行的 Core 文件（已被 3.1 覆盖，此处仅作文档）---
+#
+# system_stm32f1xx.c
+#   系统时钟初始化（SetSysClock），纯生成，无业务逻辑。
+#   例外：若你手动改过时基/PLL 分频参数（CubeMX 无法表达的微调），
+#         取消下面这行注释即可放行：
+# !**/Core/Src/system_stm32f1xx.c
+#
+# stm32f1xx_ll_*.c / stm32f1xx_ll_*.h
+#   LL 库外设封装，纯生成，无 USER CODE 区块。
+#
+# stm32f1xx_hal_timebase_tim.c
+#   HAL 时基定时器实现，纯生成（若改用 TIM 作时基，配置已在 .ioc 中）。
 
 
-# ---------------------------------------------------------------------------
-# 3. Keil / ARM 编译中间产物
-#    （.o/.axf/.uvprojx 等通用后缀已在根层拦截，这里补 Keil 特有的）
-#    注意 *.d：Keil 与 Makefile -MMD 都会生成依赖文件。
-#    如果以后真要写 D 语言项目，在对应目录的 .gitignore 里写 !*.d 即可。
-# ---------------------------------------------------------------------------
-*.d
-*.dep
-*.lnp
-*.sct
-*.map
-*.lst
-*.srec
-*.crf
-*.build_log.htm
+
+# ############################################################################
+# 第 4 段：CubeMX 工程杂项文件
+# ############################################################################
+
+# .mxproject
+#   CubeMX 的本地状态缓存，记录每个生成文件的时间戳和校验和，
+#   用于检测「文件是否被外部修改」。
+#   问题：换机器、换路径、换用户名后会误报冲突弹窗，
+#         且内容含绝对路径，多人协作必然冲突。
+#   结论：忽略。ST 官方文档说「可选」，社区主流做法是不入库。
+*.mxproject
+
+# .ioc 的临时/备份文件
+*.ioc.bak
+*.ioc.tmp
+*.ioc.lock
+*.ioc~
 
 
-# ============================================================================
-# 明确保留（写在这里当文档用，不需要任何规则）：
-#   *.ioc                 板级 / 外设配置的唯一真相，重建的起点
-#   Core/Src/main.c       你的 USER CODE
-#   Core/Inc/main.h       你的 USER CODE
-#   App/  MyApp/  BSP_Drivers/  以及以后自建的任何目录 —— 全部默认放行
+
+# ############################################################################
+# 第 5 段：明确入库清单（文档说明，无需任何规则）
+# ############################################################################
+# 以下路径在本文件及根 .gitignore 中均无规则命中，Git 默认全部跟踪：
+#
+#   ┌──────────────────────┬────────────────────────────────────────┐
+#   │ *.ioc                │ 板级/外设配置的唯一真相，重建的唯一起点 │
+#   │                      │ 时钟树、引脚分配、外设参数全在这里       │
+#   ├──────────────────────┼────────────────────────────────────────┤
+#   │ Core/ 白名单 6 文件   │ 见第 3 段，承载所有 USER CODE 业务逻辑   │
+#   ├──────────────────────┼────────────────────────────────────────┤
+#   │ BSP_Drivers/         │ 根目录共享底层驱动                       │
+#   │                      │ GPIO/I2C/SPI/Flash 封装，多项目复用      │
+#   ├──────────────────────┼────────────────────────────────────────┤
+#   │ 各项目内自建目录      │ App/、MyApp/、Protocol/、算法模块/ 等     │
+#   │ （名称完全不限）      │ 无规则命中 → 自动入库，无需维护本文件     │
+#   ├──────────────────────┼────────────────────────────────────────┤
+#   │ .clang-format        │ 代码格式化配置                           │
+#   │ README.md / 笔记     │ 文档、学习笔记                            │
+#   └──────────────────────┴────────────────────────────────────────┘
+#
+# 【命名冲突警告】
+#   第 2 段的目录名是「保留名」，你的自建目录请避开以下命名：
+#     Drivers / Middlewares / MDK-ARM / EWARM / RTE / Build /
+#     Output / Debug / Release / obj / bin
+#   若必须使用同名目录，请在该目录内添加 .gitignore 写入 "!**/*" 强制解封。
+#
 # ============================================================================
