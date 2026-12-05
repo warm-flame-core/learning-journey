@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Mutex.hpp"
 #include <iostream>
 #include <pthread.h>
-#include "Mutex.hpp"
 
 using namespace MutexModule;
 
@@ -15,7 +15,7 @@ namespace CondModule
         {
             pthread_cond_init(&_cond, nullptr);
         }
-        void Wait(Mutex &mutex)
+        void Wait(Mutex& mutex)
         {
             int n = pthread_cond_wait(&_cond, mutex.Get());
             (void)n;
@@ -36,7 +36,8 @@ namespace CondModule
         {
             pthread_cond_destroy(&_cond);
         }
+
     private:
         pthread_cond_t _cond;
     };
-};
+}; // namespace CondModule
