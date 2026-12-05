@@ -1,0 +1,42 @@
+#pragma once
+#include <functional>
+#include <iostream>
+
+using task_t = std::function<void()>;
+
+void Download()
+{
+    std::cout << "下载任务......" << std::endl;
+}
+
+class Task
+{
+public:
+    Task()
+    {
+    }
+    Task(int x, int y) : _x(x), _y(y)
+    {
+    }
+    void Execute()
+    {
+        _result = _x + _y;
+    }
+    int X()
+    {
+        return _x;
+    }
+    int Y()
+    {
+        return _y;
+    }
+    int Result()
+    {
+        return _result;
+    }
+
+private:
+    int _x;
+    int _y;
+    int _result;
+};

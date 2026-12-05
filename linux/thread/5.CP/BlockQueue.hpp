@@ -1,9 +1,10 @@
 // 阻塞队列的实现
 #pragma once
+#include <iostream>
 #include <pthread.h>
 #include <queue>
 #include <string>
-const int defult = 5; // for test
+const int defultcnt = 5; // for test
 
 template <class T>
 class BlockQueue
@@ -13,12 +14,12 @@ private:
     bool IsEmpty();
 
 public:
-    BlockQueue(int cap);
+    BlockQueue(int cap = defultcnt);
     ~BlockQueue();
     // 生产者调用
     void Equeue(const T& in);
     // 消费者调用
-    void Pop();
+    T Pop();
 
 private:
     std::queue<T> _q; // 临界资源
@@ -42,7 +43,7 @@ bool BlockQueue<T>::IsEmpty()
     return _q.empty();
 }
 template <class T>
-BlockQueue<T>::BlockQueue(int cap = default)
+BlockQueue<T>::BlockQueue(int cap)
     : _cap(cap), _csleep_num(0), _psleep_num(0)
 {
     pthread_mutex_init(&_mutex, nullptr);
@@ -83,6 +84,7 @@ void BlockQueue<T>::Equeue(const T& in)
     if (_csleep_num > 0)
     {
         pthread_cond_signal(&_empty_cond);
+        std::cout << "唤醒消费者" << std::endl;
     }
 
     // 也可以直接唤醒不需要判断，函数支持如果阻塞队列为空的情况
@@ -95,7 +97,7 @@ void BlockQueue<T>::Equeue(const T& in)
     // pthread_cond_signal(&_empty_cond);
 }
 template <class T>
-void BlockQueue<T>::Pop()
+T BlockQueue<T>::Pop()
 {
     pthread_mutex_lock(&_mutex);
     // 用while循环重复判断理由同生产者函数
@@ -112,6 +114,7 @@ void BlockQueue<T>::Pop()
     if (_psleep_num > 0)
     {
         pthread_cond_signal(&_full_cond);
+        std::cout << "唤醒生产者" << std::endl;
     }
 
     // 直接唤醒不判断条件
