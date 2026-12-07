@@ -91,10 +91,12 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4); // 已PWM方式开启定时器
+
+  HAL_TIM_PWM_Start_IT(&htim3, TIM_CHANNEL_4);
+  // HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4); // 已PWM方式开启定时器
   // uint16_t pwm_value = 10;                  // 亮度范围从（1%~100%）
   // uint8_t dir = 1;
-  HAL_TIM_Base_Start_IT(&htim3);
+  // HAL_TIM_Base_Start_IT(&htim3);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -233,6 +235,36 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
+{
+  // if (htim == &htim3)
+  // {
+  //   // 每两次增加一点占空比
+  //   g_pwm_cnt++;        // 只要进来回调说明超时一次就递增一次计数器
+  //   if (g_pwm_cnt >= 4) // 如果计数器为2说明应该本次要递增了
+  //   {
+  //     g_pwm_cnt = 0;
+  //     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_4, g_pwm_value); // 每次递增的值要设置进CCR寄存器
+  //     if (g_dir)
+  //     {
+  //       g_pwm_value++;
+  //       if (g_pwm_value >= 999)
+  //       {
+  //         g_dir = 0;
+  //       }
+  //     }
+  //     else
+  //     {
+  //       g_pwm_value--;
+  //       if (g_pwm_value <= 10)
+  //       {
+  //         g_dir = 1;
+  //       }
+  //     }
+  //   }
+  // }
+}
+
+void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef* htim)
 {
   if (htim == &htim3)
   {
