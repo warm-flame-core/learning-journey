@@ -37,11 +37,17 @@ int main()
 {
     RIngQueue<int>* rq = new RIngQueue<int>();
 
-    pthread_t c, p;
-    pthread_create(&c, nullptr, consumer, rq);
-    pthread_create(&p, nullptr, productor, rq);
+    pthread_t c[2], p[3];
+    pthread_create(c, nullptr, consumer, rq);
+    pthread_create(c + 1, nullptr, consumer, rq);
+    pthread_create(p, nullptr, productor, rq);
+    pthread_create(p + 1, nullptr, productor, rq);
+    pthread_create(p + 2, nullptr, productor, rq);
 
-    pthread_join(c, nullptr);
-    pthread_join(p, nullptr);
+    pthread_join(c[0], nullptr);
+    pthread_join(c[1], nullptr);
+    pthread_join(p[0], nullptr);
+    pthread_join(p[1], nullptr);
+    pthread_join(p[2], nullptr);
     return 0;
 }
