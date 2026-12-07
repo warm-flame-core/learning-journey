@@ -1,0 +1,52 @@
+#pragma once
+#include "Sem.hpp"
+#include <vector>
+template <class T>
+class RIngQueue
+{
+    static const int defultcnt = 5;
+
+public:
+    RIngQueue(int cap = defultcnt)
+        : _rq(cap),
+          _cap(cap),
+          _blank_sem(cap),
+          _p_step(0),
+          _data_sem(0),
+          _c_step(0)
+    {
+    }
+    void Equeue(const T& in)
+    {
+        // 生产者函数
+        // 申请信号量
+        _blank_sem.P();
+        // 往队列里面放数据
+        _rq[_p_step++] = in;
+        // 防止回绕
+        _p_step %= _cap;
+        // 释放消费者信号量
+        _data_sem.V();
+    }
+    void Pop(T* out)
+    {
+        _data_sem.P();
+        *out = _rq[_c_step++];
+        _c_step %= _cap;
+        _blank_sem.V();
+    }
+    ~RIngQueue()
+    {
+    }
+
+private:
+    std::vector<T> _rq;
+    int _cap;
+
+    // 生产者
+    SemModule::Sem _blank_sem; // 环形队列中空位置信号量
+    int _p_step;
+    // 消费者
+    SemModule::Sem _data_sem; // 环形队列中数据位置信号量
+    int _c_step;
+};
