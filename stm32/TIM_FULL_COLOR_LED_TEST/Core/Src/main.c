@@ -44,7 +44,7 @@ TIM_HandleTypeDef htim3;
 DMA_HandleTypeDef hdma_tim3_ch3;
 
 /* USER CODE BEGIN PV */
-// 3x3 蛇形路径坐标 (共9个点)
+// 1. 定义 3x3 蛇形路径坐标 (共9个点)
 const uint8_t snake_x[9] = {0, 0, 0, 1, 1, 1, 2, 2, 2};
 const uint8_t snake_y[9] = {0, 1, 2, 2, 1, 0, 0, 1, 2};
 
@@ -68,7 +68,7 @@ static void MX_GPIO_Init(void);
 static void MX_DMA_Init(void);
 static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
-
+void Get_Rainbow_Color(uint8_t hue, rgb_t* color);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -113,30 +113,83 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  int color_offset = 0; // 颜色偏移量
+  // int color_offset = 0; // 颜色偏移量
+  uint8_t hue_offset = 0; // 全局色相偏移量 (0~255)
   while (1)
   {
     // 遍历 9 个位置，实现蛇形移动
     for (int i = 0; i < 9; i++)
     {
-      BSP_WS2812B_Reset_Color();
+      BSP_WS2812B_Reset_Color(); // 每一帧先清屏
 
-      // 蛇头的颜色随着偏移量改变 (利用取模运算循环使用颜色)
-      // 假设你定义了一个包含所有 48 种颜色的数组 palette[48]
-      // rgb_t head_color = palette[(i + color_offset) % 48];
-
-      // 这里我们为了演示，直接让色相/通道发生偏移
-      rgb_t head_color = {(uint8_t)(color_offset * 5), (uint8_t)(255 - color_offset * 5), 128};
-
+      // ==========================================
+      // 1. 绘制蛇头 (当前位置)
+      // ==========================================
+      // 让色相随着时间（hue_offset）和位置（i*20）双重变化
+      // 这样每个位置的灯珠颜色都不一样，且整体在流动
+      uint8_t head_hue = hue_offset + (i * 20);
+      rgb_t head_color;
+      Get_Rainbow_Color(head_hue, &head_color);
       BSP_WS2812B_Set_Color(snake_x[i], snake_y[i], head_color);
 
+      // ==========================================
+      // 2. 绘制蛇身 (拖尾效果：前一个位置，亮度 1/4)
+      // ==========================================
+      int prev1 = (i - 1 + 9) % 9;
+      uint8_t body_hue = hue_offset + (prev1 * 20);
+      rgb_t body_color;
+      Get_Rainbow_Color(body_hue, &body_color);
+      body_color.r /= 4;
+      body_color.g /= 4;
+      body_color.b /= 4;
+      BSP_WS2812B_Set_Color(snake_x[prev1], snake_y[prev1], body_color);
+
+      // ==========================================
+      // 3. 绘制蛇尾 (拖尾效果：前前一个位置，亮度 1/16)
+      // ==========================================
+      int prev2 = (i - 2 + 9) % 9;
+      uint8_t tail_hue = hue_offset + (prev2 * 20);
+      rgb_t tail_color;
+      Get_Rainbow_Color(tail_hue, &tail_color);
+      tail_color.r /= 16;
+      tail_color.g /= 16;
+      tail_color.b /= 16;
+      BSP_WS2812B_Set_Color(snake_x[prev2], snake_y[prev2], tail_color);
+
+      // ==========================================
+      // 4. 提交显示
+      // ==========================================
       BSP_Convert_RBG_To_Pluse();
       BSP_WS2812B_Refresh();
       BSP_WS2812B_Wait_DMA_Done();
 
-      HAL_Delay(100);
+      HAL_Delay(200); // 蛇移动的速度 (100ms)
     }
-    color_offset = (color_offset + 1) % 48; // 每一圈换一种颜色
+
+    // 走完一圈，将色相基准点向前推进，实现下一圈的变色
+    // 每次推进 15，色环会平滑转动。255 是一圈
+    hue_offset += 15;
+    // // 遍历 9 个位置，实现蛇形移动
+    // for (int i = 0; i < 9; i++)
+    // {
+    //   BSP_WS2812B_Reset_Color();
+
+    //   // 蛇头的颜色随着偏移量改变 (利用取模运算循环使用颜色)
+    //   // 假设你定义了一个包含所有 48 种颜色的数组 palette[48]
+    //   // rgb_t head_color = palette[(i + color_offset) % 48];
+
+    //   // 这里我们为了演示，直接让色相/通道发生偏移
+    //   rgb_t head_color = {(uint8_t)(color_offset * 5), (uint8_t)(255 - color_offset * 5), 128};
+
+    //   BSP_WS2812B_Set_Color(snake_x[i], snake_y[i], head_color);
+
+    //   BSP_Convert_RBG_To_Pluse();
+    //   BSP_WS2812B_Refresh();
+    //   BSP_WS2812B_Wait_DMA_Done();
+
+    //   HAL_Delay(100);
+    // }
+    // color_offset = (color_offset + 1) % 48; // 每一圈换一种颜色
 
     /* USER CODE END WHILE */
 
@@ -270,6 +323,32 @@ void HAL_TIM_PWM_PulseFinishedCallback(TIM_HandleTypeDef* htim)
   if (htim == &htim3)
   {
     BSP_WS2812B_DMA_Pluse_Cplt();
+  }
+}
+void Get_Rainbow_Color(uint8_t hue, rgb_t* color)
+{
+  if (hue < 85)
+  {
+    // 渐变：红 -> 绿
+    color->r = 255 - hue * 3;
+    color->g = hue * 3;
+    color->b = 0;
+  }
+  else if (hue < 170)
+  {
+    // 渐变：绿 -> 蓝
+    hue -= 85;
+    color->r = 0;
+    color->g = 255 - hue * 3;
+    color->b = hue * 3;
+  }
+  else
+  {
+    // 渐变：蓝 -> 红
+    hue -= 170;
+    color->r = hue * 3;
+    color->g = 0;
+    color->b = 255 - hue * 3;
   }
 }
 /* USER CODE END 4 */
