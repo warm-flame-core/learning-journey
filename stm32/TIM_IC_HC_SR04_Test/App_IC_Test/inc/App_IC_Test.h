@@ -10,6 +10,10 @@ extern "C"
 #include "BSP_LED.h"
 #include "BSP_Key.h"
 
+  void App_Setup(TIM_HandleTypeDef* tim);
+
+  void App_LoopOnce();
+
 #ifdef __cplusplus
 }
 #endif

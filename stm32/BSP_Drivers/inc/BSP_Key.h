@@ -49,7 +49,7 @@ extern "C"
   void Key_Init(KeyCallBack_t cb);
 
   // 扫描所有按键
-  void Key_Scan()
+  void Key_Scan();
 
 #ifdef __cplusplus
 }

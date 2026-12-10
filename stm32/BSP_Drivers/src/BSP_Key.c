@@ -47,7 +47,7 @@ void Key_Scan()
         keys[index].debouncecnt++;
       }
       // 判断确实按下了
-      if (keys[index].debouncecnt >= DEBOUNCE_MS)
+      if (keys[index].debouncecnt >= DEBOUNCE_MS && keys[index].state == KEY_STATE_RELEASE)
       {
         keys[index].state = KEY_STATE_PRESS;
         if (g_key_callback)
