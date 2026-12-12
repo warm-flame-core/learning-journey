@@ -130,7 +130,7 @@ void App_Setup(TIM_HandleTypeDef* htim_trigger, TIM_HandleTypeDef* htim_key, TIM
 
 void App_LoopOnce()
 {
-  if (g_app_handler.is_init)
+  if (!g_app_handler.is_init)
     return;
 
   // 根据配置执行
@@ -172,18 +172,19 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef* htim)
 {
+  // TIM4，双通道
   if (htim == g_app_handler.htim_ic)
   {
     if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_3)
     {
       g_measure_data.rising_time = HAL_TIM_ReadCapturedValue(g_app_handler.htim_ic, TIM_CHANNEL_3);
     }
-    else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_3)
+    else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_4)
     {
+      // 测量
       g_measure_data.falling_time = HAL_TIM_ReadCapturedValue(g_app_handler.htim_ic, TIM_CHANNEL_4);
-      // 因为回调很快，如果说下降沿获取成功那就说明已经测量完成了
       g_measure_data.measure_done = true;
-      // 距离测量
+      // 距离计算
       Ultrasonic_Calc_Distance();
     }
     else
