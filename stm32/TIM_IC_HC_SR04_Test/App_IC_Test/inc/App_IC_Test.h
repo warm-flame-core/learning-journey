@@ -12,6 +12,11 @@ extern "C"
 #include "BSP_Key.h"
 #include "BSP_Usart_Redir.h"
 
+#define SPEED 0.034f // 声速
+#define LIMIT_DOWN 2.0f
+#define LIMIT_UP 400.0f
+#define WARNING_LIMIT 10.0f
+
   typedef struct app_configure
   {
     bool is_ultrasonic_ranging_enble; // 超声波是否开启
@@ -29,6 +34,14 @@ extern "C"
     app_configure_t configure;
     bool is_init;
   } app_handler_t;
+
+  typedef struct app_measure
+  {
+    uint32_t rising_time;
+    uint32_t falling_time;
+    bool measure_done;
+    float distance_cm;
+  } app_measure_t;
 
 
   void App_Setup(TIM_HandleTypeDef* htim_trigger, TIM_HandleTypeDef* htim_key, TIM_HandleTypeDef* htim_ic, UART_HandleTypeDef* huart);
